@@ -68,9 +68,3 @@ La base de datos sigue el diagrama del informe (Figura 5.23): tablas `empresa`, 
 ```
 python -m unittest -v test_app
 ```
-
-Son 22 pruebas: una por cada escenario de aceptación de las historias anteriores, más las de permisos y el tiempo de respuesta menor a 500 ms (Definition of Done). Usan una base de datos temporal y no tocan los datos de la demostración.
-
-## Notas
-
-La aplicación está pensada para una exposición local, no para producción: corre en el servidor HTTP de Python, sin HTTPS. No publicar datos reales, contraseñas, fotografías sensibles ni bases de datos.
