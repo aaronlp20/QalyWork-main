@@ -1,6 +1,5 @@
 'use strict';
 
-// ======================== 1. Utilidades y comunicación con la API
 const $ = (id) => document.getElementById(id);
 const TIPO = {
   INCIDENTE: 'Incidente',

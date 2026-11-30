@@ -1,7 +1,3 @@
-"""Muestra los reportes guardados en qalywork.db y dónde está la foto de cada uno.
-Solo lee la base de datos (no la modifica). Uso:  python ver_reportes.py
-"""
-
 import os
 import sqlite3
 import sys

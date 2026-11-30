@@ -1,10 +1,3 @@
-"""Pruebas de aceptación de QalyWork (Release 01).
-
-Cada prueba corresponde a un escenario Dado / Cuando / Entonces del informe.
-Ejecutar con:  python -m unittest -v test_app
-No requiere instalar paquetes: usa una base de datos y una carpeta de evidencias temporales.
-"""
-
 import base64
 import http.client
 import json
