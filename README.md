@@ -1,24 +1,6 @@
 # QalyWork
 
-Demostración académica del Release 01 (Sprints 1 y 2) de QalyWork, alineada con el informe del curso Ingeniería de Software I.
-
-## Inicio en Windows, macOS o Linux
-
-Requiere Python 3.10 o superior. No requiere instalar paquetes externos.
-
-1. Clonar el repositorio: `git clone https://github.com/20184566valve-rgb/QalyWork.git`
-2. Entrar: `cd QalyWork`
-3. Crear las empresas y cuentas: `python app.py setup` (en Windows también puede usarse `py`).
-4. Iniciar: `python app.py`
-5. Abrir http://127.0.0.1:8080/
-
-En Windows basta con ejecutar `iniciar_windows.bat`.
-
-**Desde el celular:** iniciar con `python app.py --red`, conectar el celular a la misma red Wi-Fi y abrir `http://<IP-de-la-computadora>:8080/`. Puede ser necesario permitir Python en el firewall de Windows.
-
-Si tenías una versión anterior, borra el archivo `qalywork.db` antes de ejecutar `setup`: el modelo de datos cambió.
-
-## Cuentas de demostración
+Demostración  del Release 01 (Sprints 1 y 2) de QalyWork, alineada con el informe del curso Ingeniería de Software I.
 
 `setup` crea dos empresas, para demostrar que cada una solo ve su información (HU01, escenario 3), y pide una contraseña nueva de al menos 12 caracteres para cada cuenta. Las contraseñas no se muestran ni se guardan en el repositorio.
 
@@ -48,16 +30,8 @@ Si tenías una versión anterior, borra el archivo `qalywork.db` antes de ejecut
 | HU25 | El supervisor revisa el reporte y cambia su estado; el comentario es obligatorio para "Atendido". |
 | HU26 | El supervisor registra usuarios de su empresa, les asigna un rol y los desactiva. |
 
-La base de datos sigue el diagrama del informe (Figura 5.23): tablas `empresa`, `usuario`, `reporte`, `evidencia` y `revision_reporte`. Las fotos se guardan en la carpeta `evidencias/` y la base guarda su referencia.
-
 ## Pruebas de aceptación
 
 ```
 python -m unittest -v test_app
 ```
-
-Hay una prueba por cada escenario de aceptación de las historias anteriores, más las de permisos y el tiempo de respuesta menor a 500 ms (Definition of Done). Usan una base de datos temporal y no tocan los datos de la demostración.
-
-## Notas
-
-La aplicación está pensada para una exposición local, no para producción: corre en el servidor HTTP de Python, sin HTTPS. No publicar datos reales, contraseñas, fotografías sensibles ni bases de datos.
