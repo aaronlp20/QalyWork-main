@@ -6,8 +6,8 @@ Demostración académica del Release 01 (Sprints 1 y 2) de QalyWork, alineada co
 
 Requiere Python 3.10 o superior. No requiere instalar paquetes externos.
 
-1. Clonar el repositorio: `git clone https://github.com/20184566valve-rgb/QalyWork.git`
-2. Entrar: `cd QalyWork`
+1. Clonar el repositorio: `git clone https://github.com/aaronlp20/QalyWork-main.git`
+2. Entrar: `cd QalyWork-main`
 3. Crear las empresas y cuentas: `python app.py setup` (en Windows también puede usarse `py`).
 4. Iniciar: `python app.py`
 5. Abrir http://127.0.0.1:8080/
@@ -16,7 +16,7 @@ En Windows basta con ejecutar `iniciar_windows.bat`.
 
 **Desde el celular:** iniciar con `python app.py --red`, conectar el celular a la misma red Wi-Fi y abrir `http://<IP-de-la-computadora>:8080/`. Puede ser necesario permitir Python en el firewall de Windows.
 
-Si tenías una versión anterior, borra el archivo `qalywork.db` antes de ejecutar `setup`: el modelo de datos cambió.
+**Desde otro lugar (pruebas con el equipo):** con la aplicación iniciada, ejecutar `abrir_tunel.bat` y compartir el enlace `https://...trycloudflare.com` que aparece. El enlace es temporal y cambia cada vez.
 
 ## Cuentas de demostración
 
