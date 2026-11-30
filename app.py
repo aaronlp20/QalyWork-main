@@ -1,9 +1,3 @@
-"""QalyWork - demostración del Release 01 (Sprints 1 y 2).
-
-Servidor HTTP sin dependencias externas (solo la biblioteca estándar de Python 3.10+).
-El modelo de datos sigue el diagrama de base de datos del informe (Figura 5.23):
-empresa, usuario, reporte, evidencia y revision_reporte.
-"""
 import base64
 import getpass
 import hashlib
@@ -37,11 +31,11 @@ TIPOS = ("INCIDENTE", "ACCIDENTE", "CONDICION_INSEGURA")
 PRIORIDADES = ("ALTA", "MEDIA", "BAJA")
 ESTADOS = ("REGISTRADO", "EN_REVISION", "ATENDIDO")
 ROLES = ("TRABAJADOR_CAMPO", "PREVENCIONISTA", "SUPERVISOR_SST")
-DESC_MIN, DESC_MAX = 20, 2000          # HU23 · Escenario 1
-FOTO_MAX = 500 * 1024                  # HU24: tamaño objetivo de 500 KB
+DESC_MIN, DESC_MAX = 20, 2000  # HU23 · Escenario 1
+FOTO_MAX = 500 * 1024  # HU24: tamaño objetivo de 500 KB
 MINIATURA_MAX = 60 * 1024
-VENTANA_DUPLICADO = timedelta(minutes=10)   # HU23 · Escenario 3
-TOLERANCIA_RELOJ = timedelta(minutes=5)     # HU23 · Escenario 2 (desfase del reloj del celular)
+VENTANA_DUPLICADO = timedelta(minutes=10)  # HU23 · Escenario 3
+TOLERANCIA_RELOJ = timedelta(minutes=5)  # HU23 · Escenario 2 (desfase del reloj del celular)
 
 # Empresas y cuentas que crea "python app.py setup" (dos empresas para demostrar HU01 · Escenario 3).
 EMPRESAS = (
@@ -150,13 +144,15 @@ def cifrar(contrasena):
 def verificar(contrasena, almacenado):
     try:
         _, iteraciones, sal, h = almacenado.split("$")
-        calculado = hashlib.pbkdf2_hmac("sha256", contrasena.encode(), bytes.fromhex(sal), int(iteraciones)).hex()
+        calculado = hashlib.pbkdf2_hmac(
+            "sha256", contrasena.encode(), bytes.fromhex(sal), int(iteraciones)
+        ).hex()
         return hmac.compare_digest(calculado, h)
     except (ValueError, AttributeError):
         return False
 
 
-HASH_FICTICIO = cifrar(secrets.token_hex(8))   # iguala el tiempo de respuesta cuando el correo no existe
+HASH_FICTICIO = cifrar(secrets.token_hex(8))  # iguala el tiempo de respuesta cuando el correo no existe
 
 
 # ------------------------------------------------------------------ alta de empresas y usuarios
@@ -165,8 +161,10 @@ def crear_empresa(c, razon_social, ruc, fecha_inicio):
     if fila:
         return fila["id_empresa"]
     id_empresa = str(uuid.uuid4())
-    c.execute("INSERT INTO empresa (id_empresa, razon_social, ruc, fecha_inicio_operacion) VALUES (?,?,?,?)",
-              (id_empresa, razon_social, ruc, fecha_inicio))
+    c.execute(
+        "INSERT INTO empresa (id_empresa, razon_social, ruc, fecha_inicio_operacion) VALUES (?,?,?,?)",
+        (id_empresa, razon_social, ruc, fecha_inicio),
+    )
     return id_empresa
 
 
@@ -183,12 +181,16 @@ def crear_usuario(c, id_empresa, nombre, correo, rol, contrasena):
     if not isinstance(contrasena, str) or len(contrasena) < 12:
         campos.append("contrasena")
     if campos:
-        raise ErrorValidacion("Revisa los datos del usuario (la contraseña debe tener al menos 12 caracteres).", campos)
+        raise ErrorValidacion(
+            "Revisa los datos del usuario (la contraseña debe tener al menos 12 caracteres).", campos
+        )
     if c.execute("SELECT 1 FROM usuario WHERE correo=?", (correo,)).fetchone():
-        raise ErrorValidacion("El correo ya está en uso.", ["correo"])   # HU26 · Escenario 2
+        raise ErrorValidacion("El correo ya está en uso.", ["correo"])  # HU26 · Escenario 2
     id_usuario = str(uuid.uuid4())
-    c.execute("INSERT INTO usuario (id_usuario, id_empresa, nombre, correo, contrasena_hash, rol) VALUES (?,?,?,?,?,?)",
-              (id_usuario, id_empresa, nombre, correo, cifrar(contrasena), rol))
+    c.execute(
+        "INSERT INTO usuario (id_usuario, id_empresa, nombre, correo, contrasena_hash, rol) VALUES (?,?,?,?,?,?)",
+        (id_usuario, id_empresa, nombre, correo, cifrar(contrasena), rol),
+    )
     return id_usuario
 
 
@@ -216,13 +218,17 @@ def setup():
 def decodificar_imagen(dato, limite, campo):
     m = re.fullmatch(r"data:image/(jpeg|png);base64,([A-Za-z0-9+/=]+)", str(dato))
     if not m:
-        raise ErrorValidacion("La evidencia debe ser una imagen JPG o PNG.", [campo])   # HU03 · Escenario 2
+        raise ErrorValidacion("La evidencia debe ser una imagen JPG o PNG.", [campo])  # HU03 · Escenario 2
     crudo = base64.b64decode(m.group(2), validate=True)
-    firma_ok = crudo.startswith(b"\xff\xd8\xff") if m.group(1) == "jpeg" else crudo.startswith(b"\x89PNG\r\n\x1a\n")
+    firma_ok = (
+        crudo.startswith(b"\xff\xd8\xff") if m.group(1) == "jpeg" else crudo.startswith(b"\x89PNG\r\n\x1a\n")
+    )
     if not firma_ok:
         raise ErrorValidacion("El archivo no es una imagen válida.", [campo])
     if len(crudo) > limite:
-        raise ErrorValidacion("La imagen supera el tamaño permitido; vuelve a adjuntarla para optimizarla.", [campo])
+        raise ErrorValidacion(
+            "La imagen supera el tamaño permitido; vuelve a adjuntarla para optimizarla.", [campo]
+        )
     return crudo, ("jpg" if m.group(1) == "jpeg" else "png")
 
 
@@ -234,12 +240,21 @@ def guardar_archivo(crudo, extension, sufijo=""):
 
 # ------------------------------------------------------------------ utilidades de consulta
 def fila_reporte(r, c):
-    ev = c.execute("SELECT id_evidencia, url_miniatura, tamano_kb FROM evidencia WHERE id_reporte=?", (r["id_reporte"],)).fetchone()
-    rev = c.execute("SELECT comentario, fecha_hora FROM revision_reporte WHERE id_reporte=? ORDER BY fecha_hora DESC, rowid DESC LIMIT 1",
-                    (r["id_reporte"],)).fetchone()
+    ev = c.execute(
+        "SELECT id_evidencia, url_miniatura, tamano_kb FROM evidencia WHERE id_reporte=?", (r["id_reporte"],)
+    ).fetchone()
+    rev = c.execute(
+        "SELECT comentario, fecha_hora FROM revision_reporte WHERE id_reporte=? ORDER BY fecha_hora DESC, rowid DESC LIMIT 1",
+        (r["id_reporte"],),
+    ).fetchone()
     return {
-        "id": r["id_reporte"], "tipo": r["tipo"], "descripcion": r["descripcion"], "area": r["area"],
-        "prioridad": r["prioridad"], "estado": r["estado"], "fecha_hora": r["fecha_hora"],
+        "id": r["id_reporte"],
+        "tipo": r["tipo"],
+        "descripcion": r["descripcion"],
+        "area": r["area"],
+        "prioridad": r["prioridad"],
+        "estado": r["estado"],
+        "fecha_hora": r["fecha_hora"],
         "registrado_por": r["nombre"],
         "evidencia": ev["id_evidencia"] if ev else None,
         "tiene_miniatura": bool(ev and ev["url_miniatura"]),
@@ -309,9 +324,12 @@ class Handler(BaseHTTPRequestHandler):
                 SESSIONS.pop(token, None)
                 return None
         with db() as c:
-            u = c.execute("""SELECT u.*, e.razon_social FROM usuario u JOIN empresa e ON e.id_empresa=u.id_empresa
-                             WHERE u.id_usuario=?""", (item[0],)).fetchone()
-        if not u or u["estado"] != "ACTIVO":          # HU26 · Escenario 3: un usuario desactivado pierde el acceso
+            u = c.execute(
+                """SELECT u.*, e.razon_social FROM usuario u JOIN empresa e ON e.id_empresa=u.id_empresa
+                             WHERE u.id_usuario=?""",
+                (item[0],),
+            ).fetchone()
+        if not u or u["estado"] != "ACTIVO":  # HU26 · Escenario 3: un usuario desactivado pierde el acceso
             with SESSIONS_LOCK:
                 SESSIONS.pop(token, None)
             return None
@@ -319,22 +337,27 @@ class Handler(BaseHTTPRequestHandler):
 
     @staticmethod
     def publico(u):
-        return {"id": u["id_usuario"], "nombre": u["nombre"], "correo": u["correo"], "rol": u["rol"],
-                "empresa": {"id": u["id_empresa"], "razon_social": u["razon_social"]}}
+        return {
+            "id": u["id_usuario"],
+            "nombre": u["nombre"],
+            "correo": u["correo"],
+            "rol": u["rol"],
+            "empresa": {"id": u["id_empresa"], "razon_social": u["razon_social"]},
+        }
 
     # -- GET
+    # Archivos de la interfaz que el servidor entrega al navegador.
+    PAGINAS = {
+        "/": ("index.html", "text/html; charset=utf-8"),
+        "/index.html": ("index.html", "text/html; charset=utf-8"),
+        "/static/estilos.css": ("static/estilos.css", "text/css; charset=utf-8"),
+        "/static/app.js": ("static/app.js", "text/javascript; charset=utf-8"),
+    }
+
     def do_GET(self):
         path = urlsplit(self.path).path
-        if path in ("/", "/index.html"):
-            data = (ROOT / "index.html").read_bytes()
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
-            return
+        if path in self.PAGINAS:
+            return self.pagina(*self.PAGINAS[path])
         if not path.startswith("/api/"):
             return self.reply(404, {"error": "Ruta inexistente."})
         u = self.user()
@@ -342,51 +365,108 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(401, {"error": "Inicia sesión."})
         partes = path.strip("/").split("/")[1:]
         try:
-            with db() as c:
-                if partes == ["me"]:
-                    return self.reply(200, self.publico(u))
-                if partes == ["reportes"]:                                   # HU04 y HU07
-                    sql = """SELECT r.*, us.nombre FROM reporte r JOIN usuario us ON us.id_usuario=r.id_usuario
-                             WHERE r.id_empresa=? {} ORDER BY r.fecha_hora DESC"""
-                    if u["rol"] == "SUPERVISOR_SST":
-                        filas = c.execute(sql.format(""), (u["id_empresa"],)).fetchall()
-                    else:
-                        filas = c.execute(sql.format("AND r.id_usuario=?"), (u["id_empresa"], u["id_usuario"])).fetchall()
-                    return self.reply(200, [fila_reporte(r, c) for r in filas])
-                if len(partes) == 2 and partes[0] == "reportes":             # HU04 · Escenario 2, HU07, HU25
-                    r = c.execute("""SELECT r.*, us.nombre FROM reporte r JOIN usuario us ON us.id_usuario=r.id_usuario
-                                     WHERE r.id_reporte=?""", (partes[1],)).fetchone()
-                    if not r:
-                        return self.reply(404, {"error": "El reporte no existe."})
-                    if r["id_empresa"] != u["id_empresa"] or (u["rol"] != "SUPERVISOR_SST" and r["id_usuario"] != u["id_usuario"]):
-                        return self.reply(403, {"error": "No tienes acceso a este reporte."})   # HU01 · Escenario 3
-                    datos = fila_reporte(r, c)
-                    datos["revisiones"] = [dict(x) for x in c.execute(
-                        """SELECT rv.estado, rv.comentario, rv.fecha_hora, us.nombre AS supervisor FROM revision_reporte rv
-                           JOIN usuario us ON us.id_usuario=rv.id_usuario WHERE rv.id_reporte=? ORDER BY rv.fecha_hora, rv.rowid""",
-                        (partes[1],)).fetchall()]
-                    return self.reply(200, datos)
-                if len(partes) == 2 and partes[0] == "evidencias":           # HU03, HU24 · Escenario 3, HU25 · Escenario 1
-                    ev = c.execute("""SELECT ev.*, r.id_empresa, r.id_usuario FROM evidencia ev
-                                      JOIN reporte r ON r.id_reporte=ev.id_reporte WHERE ev.id_evidencia=?""", (partes[1],)).fetchone()
-                    if not ev:
-                        return self.reply(404, {"error": "La evidencia no existe."})
-                    if ev["id_empresa"] != u["id_empresa"] or (u["rol"] != "SUPERVISOR_SST" and ev["id_usuario"] != u["id_usuario"]):
-                        return self.reply(403, {"error": "No tienes acceso a esta evidencia."})
-                    nombre = ev["url_miniatura"] if "miniatura=1" in (urlsplit(self.path).query or "") and ev["url_miniatura"] else ev["url"]
-                    ruta = (EVIDENCIAS / nombre).resolve()
-                    if ruta.parent != EVIDENCIAS.resolve() or not ruta.exists():
-                        return self.reply(404, {"error": "La evidencia no existe."})
-                    return self.archivo(ruta.read_bytes(), "image/png" if nombre.endswith(".png") else "image/jpeg")
-                if partes == ["usuarios"]:                                   # HU26
-                    if u["rol"] != "SUPERVISOR_SST":
-                        return self.reply(403, {"error": "Solo el supervisor gestiona usuarios."})
-                    filas = c.execute("SELECT id_usuario, nombre, correo, rol, estado FROM usuario WHERE id_empresa=? ORDER BY nombre",
-                                      (u["id_empresa"],)).fetchall()
-                    return self.reply(200, [dict(x) for x in filas])
+            if partes == ["me"]:
+                return self.reply(200, self.publico(u))
+            if partes == ["reportes"]:
+                return self.listar_reportes(u)
+            if len(partes) == 2 and partes[0] == "reportes":
+                return self.detalle_reporte(u, partes[1])
+            if len(partes) == 2 and partes[0] == "evidencias":
+                return self.enviar_evidencia(u, partes[1])
+            if partes == ["usuarios"]:
+                return self.listar_usuarios(u)
         except sqlite3.Error:
             return self.reply(500, {"error": "Error interno al consultar los datos."})
         return self.reply(404, {"error": "Ruta inexistente."})
+
+    def pagina(self, nombre, tipo):
+        datos = (ROOT / nombre).read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", tipo)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(datos)))
+        self.end_headers()
+        self.wfile.write(datos)
+
+    @staticmethod
+    def puede_ver(u, id_empresa, id_autor):
+        """HU01 · Escenario 3: solo se ve lo de la propia empresa; el trabajador, solo lo suyo."""
+        if id_empresa != u["id_empresa"]:
+            return False
+        return u["rol"] == "SUPERVISOR_SST" or id_autor == u["id_usuario"]
+
+    # HU04 y HU07: lista de reportes
+    def listar_reportes(self, u):
+        sql = """SELECT r.*, us.nombre FROM reporte r
+                 JOIN usuario us ON us.id_usuario = r.id_usuario
+                 WHERE r.id_empresa = ? {} ORDER BY r.fecha_hora DESC"""
+        with db() as c:
+            if u["rol"] == "SUPERVISOR_SST":
+                filas = c.execute(sql.format(""), (u["id_empresa"],)).fetchall()
+            else:
+                filas = c.execute(
+                    sql.format("AND r.id_usuario = ?"), (u["id_empresa"], u["id_usuario"])
+                ).fetchall()
+            return self.reply(200, [fila_reporte(r, c) for r in filas])
+
+    # HU04 · Escenario 2, HU07 y HU25: detalle con su historial de revisiones
+    def detalle_reporte(self, u, id_reporte):
+        with db() as c:
+            r = c.execute(
+                """SELECT r.*, us.nombre FROM reporte r
+                             JOIN usuario us ON us.id_usuario = r.id_usuario
+                             WHERE r.id_reporte = ?""",
+                (id_reporte,),
+            ).fetchone()
+            if not r:
+                return self.reply(404, {"error": "El reporte no existe."})
+            if not self.puede_ver(u, r["id_empresa"], r["id_usuario"]):
+                return self.reply(403, {"error": "No tienes acceso a este reporte."})
+            datos = fila_reporte(r, c)
+            revisiones = c.execute(
+                """SELECT rv.estado, rv.comentario, rv.fecha_hora, us.nombre AS supervisor
+                                      FROM revision_reporte rv
+                                      JOIN usuario us ON us.id_usuario = rv.id_usuario
+                                      WHERE rv.id_reporte = ?
+                                      ORDER BY rv.fecha_hora, rv.rowid""",
+                (id_reporte,),
+            ).fetchall()
+            datos["revisiones"] = [dict(x) for x in revisiones]
+        return self.reply(200, datos)
+
+    # HU03, HU24 · Escenario 3 y HU25 · Escenario 1: foto completa o miniatura
+    def enviar_evidencia(self, u, id_evidencia):
+        with db() as c:
+            ev = c.execute(
+                """SELECT ev.*, r.id_empresa, r.id_usuario FROM evidencia ev
+                              JOIN reporte r ON r.id_reporte = ev.id_reporte
+                              WHERE ev.id_evidencia = ?""",
+                (id_evidencia,),
+            ).fetchone()
+        if not ev:
+            return self.reply(404, {"error": "La evidencia no existe."})
+        if not self.puede_ver(u, ev["id_empresa"], ev["id_usuario"]):
+            return self.reply(403, {"error": "No tienes acceso a esta evidencia."})
+        quiere_miniatura = "miniatura=1" in (urlsplit(self.path).query or "")
+        nombre = ev["url_miniatura"] if quiere_miniatura and ev["url_miniatura"] else ev["url"]
+        ruta = (EVIDENCIAS / nombre).resolve()
+        if ruta.parent != EVIDENCIAS.resolve() or not ruta.exists():  # evita salir de la carpeta
+            return self.reply(404, {"error": "La evidencia no existe."})
+        tipo = "image/png" if nombre.endswith(".png") else "image/jpeg"
+        return self.archivo(ruta.read_bytes(), tipo)
+
+    # HU26: usuarios de la empresa
+    def listar_usuarios(self, u):
+        if u["rol"] != "SUPERVISOR_SST":
+            return self.reply(403, {"error": "Solo el supervisor gestiona usuarios."})
+        with db() as c:
+            filas = c.execute(
+                """SELECT id_usuario, nombre, correo, rol, estado FROM usuario
+                                 WHERE id_empresa = ? ORDER BY nombre""",
+                (u["id_empresa"],),
+            ).fetchall()
+        return self.reply(200, [dict(x) for x in filas])
 
     # -- POST
     def do_POST(self):
@@ -415,7 +495,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/logout":
                 with SESSIONS_LOCK:
                     SESSIONS.pop(self.token(), None)
-                return self.reply(200, {"ok": True}, "qaly_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0")
+                return self.reply(
+                    200, {"ok": True}, "qaly_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"
+                )
             u = self.user()
             if not u:
                 return self.reply(401, {"error": "Inicia sesión."})
@@ -441,15 +523,22 @@ class Handler(BaseHTTPRequestHandler):
         correo = str(d.get("correo", "")).strip().lower()
         clave = str(d.get("contrasena", ""))
         with db() as c:
-            u = c.execute("""SELECT u.*, e.razon_social FROM usuario u JOIN empresa e ON e.id_empresa=u.id_empresa
-                             WHERE u.correo=?""", (correo,)).fetchone()
+            u = c.execute(
+                """SELECT u.*, e.razon_social FROM usuario u JOIN empresa e ON e.id_empresa=u.id_empresa
+                             WHERE u.correo=?""",
+                (correo,),
+            ).fetchone()
         valido = verificar(clave, u["contrasena_hash"] if u else HASH_FICTICIO)
         if not u or not valido or u["estado"] != "ACTIVO":
-            return self.reply(401, {"error": "Correo o contraseña incorrectos."})   # HU01 · Escenario 2
+            return self.reply(401, {"error": "Correo o contraseña incorrectos."})  # HU01 · Escenario 2
         token = secrets.token_urlsafe(32)
         with SESSIONS_LOCK:
             SESSIONS[token] = (u["id_usuario"], time.time() + SESSION_TTL)
-        return self.reply(200, self.publico(u), "qaly_session=" + token + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800")
+        return self.reply(
+            200,
+            self.publico(u),
+            "qaly_session=" + token + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800",
+        )
 
     # HU02, HU03, HU05, HU06, HU23 y HU24
     def registrar_reporte(self, u, d):
@@ -469,36 +558,47 @@ class Handler(BaseHTTPRequestHandler):
         if prioridad not in PRIORIDADES:
             campos.append("prioridad")
         if campos:
-            raise ErrorValidacion("Completa los campos obligatorios.", campos)        # HU02 · Escenario 2
-        if not DESC_MIN <= len(descripcion) <= DESC_MAX:
-            raise ErrorValidacion("La descripción debe tener al menos %d caracteres." % DESC_MIN, ["descripcion"])  # HU23 · Escenario 1
-        fecha = leer_fecha(d.get("fecha_hora"))                                      # HU05: se conserva la hora del registro
+            raise ErrorValidacion("Completa los campos obligatorios.", campos)  # HU02 · Escenario 2
+        if not DESC_MIN <= len(descripcion) <= DESC_MAX:  # HU23 · Escenario 1
+            mensaje = "La descripción debe tener al menos %d caracteres." % DESC_MIN
+            raise ErrorValidacion(mensaje, ["descripcion"])
+        fecha = leer_fecha(d.get("fecha_hora"))  # HU05: se conserva la hora del registro
 
         with db() as c:
             existente = c.execute("SELECT id_usuario FROM reporte WHERE id_reporte=?", (rid,)).fetchone()
-            if existente:                                                            # HU06 · Escenario 2: reintento idempotente
+            if existente:  # HU06 · Escenario 2: reintento idempotente
                 if existente["id_usuario"] != u["id_usuario"]:
                     return self.reply(409, {"error": "Identificador en conflicto."})
                 return self.reply(200, {"id": rid, "ok": True, "ya_existia": True})
-            if not d.get("confirmar_duplicado"):                                     # HU23 · Escenario 3
+            if not d.get("confirmar_duplicado"):  # HU23 · Escenario 3
                 desde, hasta = iso(fecha - VENTANA_DUPLICADO), iso(fecha + VENTANA_DUPLICADO)
-                if c.execute("""SELECT 1 FROM reporte WHERE id_usuario=? AND tipo=? AND lower(area)=lower(?)
-                                AND fecha_hora BETWEEN ? AND ?""", (u["id_usuario"], tipo, area, desde, hasta)).fetchone():
-                    return self.reply(409, {"error": "Ya registraste un reporte del mismo tipo y área en los últimos 10 minutos. ¿Es el mismo evento?",
-                                            "posible_duplicado": True})
+                if c.execute(
+                    """SELECT 1 FROM reporte WHERE id_usuario=? AND tipo=? AND lower(area)=lower(?)
+                                AND fecha_hora BETWEEN ? AND ?""",
+                    (u["id_usuario"], tipo, area, desde, hasta),
+                ).fetchone():
+                    mensaje = (
+                        "Ya registraste un reporte del mismo tipo y área en los últimos 10 minutos. "
+                        "¿Es el mismo evento?"
+                    )
+                    return self.reply(409, {"error": mensaje, "posible_duplicado": True})
             foto = mini = None
             if d.get("foto"):
                 foto = decodificar_imagen(d["foto"], FOTO_MAX, "foto")
                 if d.get("miniatura"):
                     mini = decodificar_imagen(d["miniatura"], MINIATURA_MAX, "foto")
-            c.execute("""INSERT INTO reporte (id_reporte, id_empresa, id_usuario, tipo, descripcion, area, prioridad, fecha_hora)
+            c.execute(
+                """INSERT INTO reporte (id_reporte, id_empresa, id_usuario, tipo, descripcion, area, prioridad, fecha_hora)
                          VALUES (?,?,?,?,?,?,?,?)""",
-                      (rid, u["id_empresa"], u["id_usuario"], tipo, descripcion, area, prioridad, iso(fecha)))
+                (rid, u["id_empresa"], u["id_usuario"], tipo, descripcion, area, prioridad, iso(fecha)),
+            )
             if foto:
                 url = guardar_archivo(*foto)
                 url_mini = guardar_archivo(mini[0], mini[1], "_mini") if mini else None
-                c.execute("INSERT INTO evidencia (id_evidencia, id_reporte, url, url_miniatura, tamano_kb, fecha_carga) VALUES (?,?,?,?,?,?)",
-                          (str(uuid.uuid4()), rid, url, url_mini, max(1, round(len(foto[0]) / 1024)), iso(ahora())))
+                c.execute(
+                    "INSERT INTO evidencia (id_evidencia, id_reporte, url, url_miniatura, tamano_kb, fecha_carga) VALUES (?,?,?,?,?,?)",
+                    (str(uuid.uuid4()), rid, url, url_mini, max(1, round(len(foto[0]) / 1024)), iso(ahora())),
+                )
         return self.reply(201, {"id": rid, "ok": True, "fecha_hora": iso(fecha)})
 
     # HU25: revisión del supervisor
@@ -510,7 +610,9 @@ class Handler(BaseHTTPRequestHandler):
         if estado not in ("EN_REVISION", "ATENDIDO"):
             raise ErrorValidacion("Estado inválido.", ["estado"])
         if estado == "ATENDIDO" and not comentario:
-            raise ErrorValidacion("El comentario es obligatorio para marcar el reporte como atendido.", ["comentario"])  # HU25 · Escenario 3
+            raise ErrorValidacion(
+                "El comentario es obligatorio para marcar el reporte como atendido.", ["comentario"]
+            )  # HU25 · Escenario 3
         with db() as c:
             r = c.execute("SELECT id_empresa FROM reporte WHERE id_reporte=?", (id_reporte,)).fetchone()
             if not r:
@@ -518,8 +620,10 @@ class Handler(BaseHTTPRequestHandler):
             if r["id_empresa"] != u["id_empresa"]:
                 return self.reply(403, {"error": "No tienes acceso a este reporte."})
             c.execute("UPDATE reporte SET estado=? WHERE id_reporte=?", (estado, id_reporte))
-            c.execute("INSERT INTO revision_reporte (id_revision, id_reporte, id_usuario, estado, comentario, fecha_hora) VALUES (?,?,?,?,?,?)",
-                      (str(uuid.uuid4()), id_reporte, u["id_usuario"], estado, comentario or None, iso(ahora())))
+            c.execute(
+                "INSERT INTO revision_reporte (id_revision, id_reporte, id_usuario, estado, comentario, fecha_hora) VALUES (?,?,?,?,?,?)",
+                (str(uuid.uuid4()), id_reporte, u["id_usuario"], estado, comentario or None, iso(ahora())),
+            )
         return self.reply(200, {"ok": True, "estado": estado})
 
     # HU26: gestión de usuarios de la empresa
@@ -527,7 +631,9 @@ class Handler(BaseHTTPRequestHandler):
         if u["rol"] != "SUPERVISOR_SST":
             return self.reply(403, {"error": "Solo el supervisor gestiona usuarios."})
         with db() as c:
-            nuevo = crear_usuario(c, u["id_empresa"], d.get("nombre"), d.get("correo"), d.get("rol"), d.get("contrasena"))
+            nuevo = crear_usuario(
+                c, u["id_empresa"], d.get("nombre"), d.get("correo"), d.get("rol"), d.get("contrasena")
+            )
         return self.reply(201, {"ok": True, "id": nuevo})
 
     def cambiar_estado_usuario(self, u, id_usuario, d):
@@ -539,8 +645,10 @@ class Handler(BaseHTTPRequestHandler):
         if id_usuario == u["id_usuario"]:
             raise ErrorValidacion("No puedes desactivar tu propia cuenta.")
         with db() as c:
-            filas = c.execute("UPDATE usuario SET estado=? WHERE id_usuario=? AND id_empresa=?",
-                              (estado, id_usuario, u["id_empresa"])).rowcount     # HU26 · Escenario 4
+            filas = c.execute(
+                "UPDATE usuario SET estado=? WHERE id_usuario=? AND id_empresa=?",
+                (estado, id_usuario, u["id_empresa"]),
+            ).rowcount  # HU26 · Escenario 4
         if not filas:
             return self.reply(404, {"error": "El usuario no existe en tu empresa."})
         if estado == "INACTIVO":
@@ -558,7 +666,9 @@ def main():
     host = "0.0.0.0" if red else "127.0.0.1"
     print("QalyWork: http://127.0.0.1:%d/ (Ctrl+C para detener)" % PORT)
     if red:
-        print("Modo red: desde el celular, en la misma Wi-Fi, abre http://<IP-de-esta-computadora>:%d/" % PORT)
+        print(
+            "Modo red: desde el celular, en la misma Wi-Fi, abre http://<IP-de-esta-computadora>:%d/" % PORT
+        )
     ThreadingHTTPServer((host, PORT), Handler).serve_forever()
 
 

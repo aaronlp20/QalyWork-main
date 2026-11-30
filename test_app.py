@@ -4,6 +4,7 @@ Cada prueba corresponde a un escenario Dado / Cuando / Entonces del informe.
 Ejecutar con:  python -m unittest -v test_app
 No requiere instalar paquetes: usa una base de datos y una carpeta de evidencias temporales.
 """
+
 import base64
 import http.client
 import json
@@ -26,8 +27,11 @@ CLAVE = "clave-de-prueba-123"
 # JPEG mínimo válido (1x1 px) y PNG mínimo válido (1x1 px)
 JPEG = base64.b64decode(
     "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/"
-    "wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==")
-PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
+    "wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q=="
+)
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+)
 FOTO = "data:image/jpeg;base64," + base64.b64encode(JPEG).decode()
 MINI = "data:image/png;base64," + base64.b64encode(PNG).decode()
 
@@ -66,8 +70,13 @@ class Cliente:
 
 
 def reporte(**extra):
-    base = {"id": str(uuid.uuid4()), "tipo": "CONDICION_INSEGURA", "area": "Área %s" % uuid.uuid4().hex[:6],
-            "descripcion": "Andamio sin barandas en el tercer nivel del bloque B.", "prioridad": "ALTA"}
+    base = {
+        "id": str(uuid.uuid4()),
+        "tipo": "CONDICION_INSEGURA",
+        "area": "Área %s" % uuid.uuid4().hex[:6],
+        "descripcion": "Andamio sin barandas en el tercer nivel del bloque B.",
+        "prioridad": "ALTA",
+    }
     base.update(extra)
     return base
 
@@ -106,7 +115,9 @@ class AceptacionRelease01(unittest.TestCase):
 
     def test_HU01_E2_credenciales_invalidas_sin_revelar_el_dato(self):
         c = self.cliente()
-        s1, b1, _ = c.pedir("POST", "/api/login", {"correo": "supervisor@andina.pe", "contrasena": "incorrecta-123"})
+        s1, b1, _ = c.pedir(
+            "POST", "/api/login", {"correo": "supervisor@andina.pe", "contrasena": "incorrecta-123"}
+        )
         s2, b2, _ = c.pedir("POST", "/api/login", {"correo": "noexiste@andina.pe", "contrasena": CLAVE})
         self.assertEqual((s1, s2), (401, 401))
         self.assertEqual(b1["error"], b2["error"])
@@ -130,22 +141,58 @@ class AceptacionRelease01(unittest.TestCase):
     def test_origen_https_de_un_tunel_y_origen_ajeno(self):
         c = self.cliente("trabajador@andina.pe")
         base = {"Content-Type": "application/json", "Cookie": c.cookie}
-        for origen, esperado in (("https://demo.trycloudflare.com", 201), ("https://sitio-malicioso.com", 403)):
+        for origen, esperado in (
+            ("https://demo.trycloudflare.com", 201),
+            ("https://sitio-malicioso.com", 403),
+        ):
             con = http.client.HTTPConnection("127.0.0.1", self.puerto, timeout=10)
-            con.request("POST", "/api/reportes", body=json.dumps(reporte()).encode(),
-                        headers=dict(base, Host="demo.trycloudflare.com", Origin=origen))
-            r = con.getresponse(); r.read(); con.close()
+            con.request(
+                "POST",
+                "/api/reportes",
+                body=json.dumps(reporte()).encode(),
+                headers=dict(base, Host="demo.trycloudflare.com", Origin=origen),
+            )
+            r = con.getresponse()
+            r.read()
+            con.close()
             self.assertEqual(r.status, esperado, origen)
         # Túnel que reescribe Host a localhost: vale si el navegador indica mismo origen.
         for sitio, esperado in (("same-origin", 201), ("cross-site", 403)):
             con = http.client.HTTPConnection("127.0.0.1", self.puerto, timeout=10)
-            con.request("POST", "/api/reportes", body=json.dumps(reporte()).encode(),
-                        headers=dict(base, Host="localhost:8080", Origin="https://demo.trycloudflare.com",
-                                     **{"Sec-Fetch-Site": sitio}))
-            r = con.getresponse(); r.read(); con.close()
+            con.request(
+                "POST",
+                "/api/reportes",
+                body=json.dumps(reporte()).encode(),
+                headers=dict(
+                    base,
+                    Host="localhost:8080",
+                    Origin="https://demo.trycloudflare.com",
+                    **{"Sec-Fetch-Site": sitio}
+                ),
+            )
+            r = con.getresponse()
+            r.read()
+            con.close()
             self.assertEqual(r.status, esperado, sitio)
 
     # ---------------------------------------------------------- HU02
+    def test_interfaz_pagina_estilos_y_script(self):
+        anonimo = Cliente(self.puerto)
+        for ruta, tipo in (
+            ("/", "text/html"),
+            ("/static/estilos.css", "text/css"),
+            ("/static/app.js", "text/javascript"),
+        ):
+            c = http.client.HTTPConnection("127.0.0.1", self.puerto, timeout=10)
+            c.request("GET", ruta)
+            r = c.getresponse()
+            cuerpo = r.read()
+            c.close()
+            self.assertEqual(r.status, 200, ruta)
+            self.assertTrue(r.getheader("Content-Type").startswith(tipo), ruta)
+            self.assertGreater(len(cuerpo), 100, ruta)
+        self.assertEqual(anonimo.pedir("GET", "/static/../app.py")[0], 404)
+
     def test_HU02_E1_registro_exitoso(self):
         c = self.cliente("trabajador@andina.pe")
         s, b, _ = c.pedir("POST", "/api/reportes", reporte())
@@ -188,7 +235,7 @@ class AceptacionRelease01(unittest.TestCase):
         fechas = [x["fecha_hora"] for x in lista]
         self.assertEqual(fechas, sorted(fechas, reverse=True))
         self.assertTrue(all(x["registrado_por"] != "Trabajador B" for x in lista))
-        self.assertLess(ms, 500)   # Definition of Done
+        self.assertLess(ms, 500)  # Definition of Done
 
     def test_HU04_E2_detalle(self):
         c = self.cliente("trabajador@andina.pe")
@@ -228,13 +275,17 @@ class AceptacionRelease01(unittest.TestCase):
 
     # ---------------------------------------------------------- HU23
     def test_HU23_E1_descripcion_insuficiente(self):
-        s, b, _ = self.cliente("trabajador@andina.pe").pedir("POST", "/api/reportes", reporte(descripcion="Muy corto"))
+        s, b, _ = self.cliente("trabajador@andina.pe").pedir(
+            "POST", "/api/reportes", reporte(descripcion="Muy corto")
+        )
         self.assertEqual(s, 400)
         self.assertEqual(b["campos"], ["descripcion"])
 
     def test_HU23_E2_fecha_futura(self):
         futura = (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()
-        s, b, _ = self.cliente("trabajador@andina.pe").pedir("POST", "/api/reportes", reporte(fecha_hora=futura))
+        s, b, _ = self.cliente("trabajador@andina.pe").pedir(
+            "POST", "/api/reportes", reporte(fecha_hora=futura)
+        )
         self.assertEqual(s, 400)
         self.assertEqual(b["campos"], ["fecha_hora"])
 
@@ -273,8 +324,12 @@ class AceptacionRelease01(unittest.TestCase):
         sup = self.cliente("supervisor@andina.pe")
         ruta = "/api/reportes/%s/revision" % r["id"]
         self.assertEqual(sup.pedir("POST", ruta, {"estado": "ATENDIDO", "comentario": ""})[0], 400)
-        self.assertEqual(sup.pedir("POST", ruta, {"estado": "EN_REVISION", "comentario": "Se coordina con obra."})[0], 200)
-        self.assertEqual(sup.pedir("POST", ruta, {"estado": "ATENDIDO", "comentario": "Barandas instaladas."})[0], 200)
+        self.assertEqual(
+            sup.pedir("POST", ruta, {"estado": "EN_REVISION", "comentario": "Se coordina con obra."})[0], 200
+        )
+        self.assertEqual(
+            sup.pedir("POST", ruta, {"estado": "ATENDIDO", "comentario": "Barandas instaladas."})[0], 200
+        )
         _, d, _ = self.cliente("trabajador@andina.pe").pedir("GET", "/api/reportes/" + r["id"])
         self.assertEqual(d["estado"], "ATENDIDO")
         self.assertEqual(d["ultimo_comentario"], "Barandas instaladas.")
@@ -285,7 +340,12 @@ class AceptacionRelease01(unittest.TestCase):
     # ---------------------------------------------------------- HU26
     def test_HU26_alta_duplicado_desactivacion_y_aislamiento(self):
         sup = self.cliente("supervisor@andina.pe")
-        datos = {"nombre": "Nuevo Trabajador", "correo": "nuevo@andina.pe", "rol": "TRABAJADOR_CAMPO", "contrasena": CLAVE}
+        datos = {
+            "nombre": "Nuevo Trabajador",
+            "correo": "nuevo@andina.pe",
+            "rol": "TRABAJADOR_CAMPO",
+            "contrasena": CLAVE,
+        }
         s, b, _ = sup.pedir("POST", "/api/usuarios", datos)
         self.assertEqual(s, 201)
         nuevo = b["id"]
@@ -294,7 +354,9 @@ class AceptacionRelease01(unittest.TestCase):
         sesion_nuevo = self.cliente("nuevo@andina.pe")
         self.assertEqual(sup.pedir("POST", "/api/usuarios/%s/estado" % nuevo, {"estado": "INACTIVO"})[0], 200)
         self.assertEqual(sesion_nuevo.pedir("GET", "/api/me")[0], 401)
-        s, _, _ = Cliente(self.puerto).pedir("POST", "/api/login", {"correo": "nuevo@andina.pe", "contrasena": CLAVE})
+        s, _, _ = Cliente(self.puerto).pedir(
+            "POST", "/api/login", {"correo": "nuevo@andina.pe", "contrasena": CLAVE}
+        )
         self.assertEqual(s, 401)
         sup_b = self.cliente("supervisor@minerasur.pe")
         self.assertEqual(sup_b.pedir("POST", "/api/usuarios/%s/estado" % nuevo, {"estado": "ACTIVO"})[0], 404)

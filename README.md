@@ -50,13 +50,26 @@ Si tenías una versión anterior, borra el archivo `qalywork.db` antes de ejecut
 
 La base de datos sigue el diagrama del informe (Figura 5.23): tablas `empresa`, `usuario`, `reporte`, `evidencia` y `revision_reporte`. Las fotos se guardan en la carpeta `evidencias/` y la base guarda su referencia.
 
+## Estructura del proyecto
+
+| Archivo | Contenido |
+|---|---|
+| `app.py` | Servidor y API REST: acceso por empresa, reportes, evidencias, revisiones y usuarios |
+| `index.html` | Página de la interfaz (estructura HTML) |
+| `static/estilos.css` | Estilos y diseño adaptable a celulares (media query al final) |
+| `static/app.js` | Lógica de la interfaz: cola sin conexión, lista, detalle, foto, registro, usuarios y sesión |
+| `test_app.py` | Pruebas de aceptación |
+| `ver_reportes.py` | Muestra los reportes guardados y dónde está cada foto |
+| `iniciar_windows.bat` | Crea las cuentas e inicia la aplicación en Windows |
+| `abrir_tunel.bat` | Abre un túnel HTTPS temporal (Cloudflare) para probar desde otros lugares |
+
 ## Pruebas de aceptación
 
 ```
 python -m unittest -v test_app
 ```
 
-Hay una prueba por cada escenario de aceptación de las historias anteriores, más las de permisos y el tiempo de respuesta menor a 500 ms (Definition of Done). Usan una base de datos temporal y no tocan los datos de la demostración.
+Son 22 pruebas: una por cada escenario de aceptación de las historias anteriores, más las de permisos y el tiempo de respuesta menor a 500 ms (Definition of Done). Usan una base de datos temporal y no tocan los datos de la demostración.
 
 ## Notas
 

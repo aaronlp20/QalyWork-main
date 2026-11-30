@@ -1,0 +1,271 @@
+:root {
+  font-family: system-ui, Arial, sans-serif;
+  color: #17352f;
+  background: #f1f6f5;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+
+/* ---------- Encabezado y contenedor ---------- */
+header {
+  background: #075f54;
+  color: #fff;
+  padding: 16px max(5vw, 16px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+header b {
+  font-size: 22px;
+}
+header small {
+  display: block;
+  opacity: 0.85;
+}
+main {
+  max-width: 1150px;
+  margin: 24px auto;
+  padding: 0 16px;
+}
+.card {
+  background: #fff;
+  border: 1px solid #dbe5e2;
+  border-radius: 14px;
+  padding: 22px;
+  margin-bottom: 20px;
+  box-shadow: 0 3px 14px #183b3210;
+}
+#login {
+  max-width: 440px;
+  margin: 48px auto;
+}
+
+/* ---------- Textos y formularios ---------- */
+h1,
+h2,
+h3 {
+  margin: 0 0 12px;
+}
+p {
+  line-height: 1.5;
+}
+label {
+  display: block;
+  font-weight: 600;
+  margin: 12px 0 6px;
+}
+input,
+textarea,
+select {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #aabeb8;
+  border-radius: 7px;
+  font: inherit;
+  background: #fff;
+}
+textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+/* ---------- Botones ---------- */
+button {
+  border: 0;
+  border-radius: 7px;
+  background: #087b69;
+  color: #fff;
+  padding: 10px 15px;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+button.secondary {
+  background: #e5f0ed;
+  color: #075f54;
+}
+button.danger {
+  background: #fbe4df;
+  color: #9b321c;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+form button {
+  margin-top: 14px;
+}
+
+/* ---------- Distribución en columnas ---------- */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 20px;
+}
+.grid.solo {
+  grid-template-columns: 1fr;
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+/* ---------- Etiquetas de prioridad y tarjetas de reporte ---------- */
+.pill {
+  display: inline-block;
+  background: #e6efeb;
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  margin-right: 5px;
+}
+.ALTA {
+  background: #ffe3db;
+  color: #9b321c;
+}
+.MEDIA {
+  background: #fff1ce;
+  color: #855c00;
+}
+.BAJA {
+  background: #dff2e5;
+  color: #20643b;
+}
+.report {
+  display: flex;
+  gap: 12px;
+  border: 1px solid #dbe5e2;
+  border-radius: 9px;
+  margin: 10px 0;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  background: #fff;
+  text-align: left;
+  color: inherit;
+  width: 100%;
+  font-weight: 400;
+}
+.report:hover {
+  border-color: #087b69;
+}
+.report h3 {
+  font-size: 15px;
+  margin: 0 0 4px;
+}
+.report p {
+  margin: 4px 0;
+}
+.thumb {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 7px;
+  flex: none;
+  background: #e6efeb;
+}
+
+/* ---------- Mensajes y avisos ---------- */
+.muted {
+  color: #607a72;
+  font-size: 13px;
+}
+.msg {
+  min-height: 22px;
+  color: #086957;
+}
+.error {
+  color: #ad3525;
+}
+.banner {
+  background: #fff4d8;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin: 10px 0;
+}
+.pendiente {
+  outline: 2px solid #ad3525;
+  border-radius: 7px;
+}
+.confirmar {
+  background: #fff4d8;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 12px;
+}
+.confirmar button {
+  margin: 8px 8px 0 0;
+}
+
+/* ---------- Ventana de detalle del reporte ---------- */
+dialog {
+  border: 0;
+  border-radius: 14px;
+  max-width: 720px;
+  width: calc(100% - 32px);
+  padding: 22px;
+}
+dialog::backdrop {
+  background: #0a2a2480;
+}
+dialog img {
+  max-width: 100%;
+  border-radius: 8px;
+  margin: 8px 0;
+}
+dl {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 6px 12px;
+  margin: 12px 0;
+}
+dt {
+  color: #607a72;
+}
+dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* ---------- Tabla de usuarios ---------- */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+th,
+td {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid #dbe5e2;
+}
+.counter {
+  float: right;
+  font-weight: 400;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- Diseño adaptable: pantallas de 800 px o menos (celulares) ---------- */
+@media (max-width: 800px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .card {
+    padding: 16px;
+  }
+  dl {
+    grid-template-columns: 1fr;
+  }
+}
